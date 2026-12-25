@@ -79,7 +79,7 @@ function horaSP(){ try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Americ
 function relogio(){document.getElementById('relogio').textContent=horaSP();}
 relogio();setInterval(relogio,10000);
 
-let ultima=0;
+let ultima=0; const aberta=Date.now();   // para contar quanto tempo está à espera do 1.º envio
 const SUPA='https://wdfirbghsefmqjtvrhrx.supabase.co';
 const PUBKEY='sb_publishable_glzbZsfYRlbm7MIZ-a9gpQ_pCws1Wla';
 let CFG={ativo:true,mostra:'ambas'};
@@ -93,7 +93,15 @@ function fresco(){
   const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt'),d=document.getElementById('desac'),dt=d.querySelector('.dt'),ds=document.getElementById('desacTxt'),sv=d.querySelector('svg');
   if(apagada()){ d.hidden=false; dt.textContent='FORA DE SERVIÇO'; ds.textContent=CFG.mensagem||'Painel temporariamente fora de serviço'; if(sv) sv.innerHTML=IC_OFF; return; }
   if(sv) sv.innerHTML=IC_STALE;
-  if(!ultima){tx.textContent='—'; d.hidden=true; return;}
+  /* ainda nenhum envio: conta desde que a página abriu, com os mesmos tempos do aviso normal
+     (amarelo aos 15 min, cartão vermelho de DESACTUALIZADO a partir de 1 hora) */
+  if(!ultima){
+    const esp=Math.floor((Date.now()-aberta)/60000);
+    tx.textContent= esp<1?'—':'à espera há '+fmtDur(esp);
+    el.classList.toggle('v15',esp>=15&&esp<60); el.classList.toggle('v30',esp>=60);
+    const velho=esp>=60; d.hidden=!velho; if(velho){ dt.textContent='DESACTUALIZADO'; ds.textContent='sem envios há '+fmtDur(esp); }
+    return;
+  }
   const min=Math.floor((Date.now()-ultima)/60000);
   tx.textContent= min<=0?'agora':'há '+fmtDur(min);
   el.classList.toggle('v15',min>=15&&min<60); el.classList.toggle('v30',min>=60);
@@ -142,7 +150,7 @@ async function carrega(){
   }
   /* só redesenha quando chega um envio novo: olhar a cada 5 s sem piscar */
   if(d&&d.atualizado){ semLigacao=0; ultima=Date.parse(d.atualizado); const f=d.atualizado+JSON.stringify(d[TIPO]||[]); if(f!==vista){ vista=f; pinta(d[TIPO]||[]); } }
-  else if(d){ semLigacao=0; if(!ultima) document.getElementById('corpo').innerHTML='<div class="vazio">À espera do primeiro envio do Fexxa…</div>'; }
+  else if(d){ semLigacao=0; if(!ultima) document.getElementById('corpo').innerHTML='<div class="vazio">À espera do primeiro envio…</div>'; }
   else if(++semLigacao>=6 && !ultima){ document.getElementById('corpo').innerHTML='<div class="vazio">Sem ligação aos voos.</div>'; }
   /* sem ligação mas com voos já na tela: ficam, e o aviso de desatualizado aparece sozinho com o tempo */
   fresco();

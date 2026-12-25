@@ -32,6 +32,13 @@
   .lg{margin-top:auto;padding-top:16px;display:flex;align-items:center;gap:10px;font-size:20px;color:#AEC2D6;font-weight:600}
   .lg i{width:16px;height:16px;border-radius:50%;display:inline-block;margin:0 4px 0 18px}
   .vazio{margin:auto;font-size:34px;color:var(--t2)}
+  /* aviso de +1h sem atualizar: cartão vermelho ao centro, fundo desfocado */
+  #desac{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,12,22,.55);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+  #desac[hidden]{display:none}
+  .dcaixa{background:#D92D20;color:#fff;border-radius:22px;padding:48px 64px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .dcaixa svg{width:76px;height:76px;margin-bottom:14px}
+  .dcaixa .dt{font-size:60px;font-weight:800;letter-spacing:.04em}
+  .dcaixa .ds{font-size:34px;font-weight:600;margin-top:10px;color:#FFE0DD}
 </style>
 </head>
 <body>
@@ -49,6 +56,13 @@
     <div id="corpo"></div>
     <div class="lg"><i style="background:#38C172"></i>No horário <i style="background:#F2C94C"></i>Última chamada <i style="background:#F5A623"></i>Atrasado <i style="background:#E5484D"></i>Cancelado</div>
   </div>
+  <div id="desac" hidden>
+    <div class="dcaixa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 1 21h22L12 2z"/><path d="M12 9v5M12 17.3v.3"/></svg>
+      <div class="dt">DESACTUALIZADO</div>
+      <div class="ds" id="desacTxt">sem atualizar</div>
+    </div>
+  </div>
 </div>
 <script>
 const ST={uc:['#F2C94C','#111','Última chamada'],emb:['#1F9D55','#fff','Embarque'],atr:['#E8820C','#fff','Atrasado'],conf:['#1F9D55','#fff','Confirmado'],canc:['#D92D20','#fff','Cancelado'],prev:['#2B3B52','#CBD5E1','Previsto']};
@@ -65,12 +79,15 @@ function relogio(){const d=new Date();document.getElementById('relogio').textCon
 relogio();setInterval(relogio,10000);
 
 let ultima=0;
+function fmtDur(min){ if(min<60) return min+' min'; const h=Math.floor(min/60), m=min%60; return h+'h'+(m?' '+m+' min':''); }
 function fresco(){
-  const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt');
-  if(!ultima){tx.textContent='—';return;}
+  const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt'),d=document.getElementById('desac'),dt=document.getElementById('desacTxt');
+  if(!ultima){tx.textContent='—'; if(d) d.hidden=true; return;}
   const min=Math.floor((Date.now()-ultima)/60000);
-  tx.textContent= min<=0?'agora':'há '+min+' min';
-  el.classList.toggle('v15',min>=15&&min<30); el.classList.toggle('v30',min>=30);
+  tx.textContent= min<=0?'agora':'há '+fmtDur(min);
+  el.classList.toggle('v15',min>=15&&min<60); el.classList.toggle('v30',min>=60);
+  /* +1 hora sem atualizar: cartão vermelho ao centro */
+  const velho=qs.has('velho')||min>=60; if(d){ d.hidden=!velho; if(velho) dt.textContent='há '+fmtDur(qs.has('velho')?83:min)+' sem atualizar'; }
 }
 setInterval(fresco,15000);
 

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>FEXXA — Painel de Voos</title>
+<style>
+  :root{ --bg:#0B1A2E; --row:#0E2238; --gold:#E8C47C; --t:#EAF1FA; --t2:#8FA6BE;
+    --verde:#1F9D55; --amarelo:#F2C94C; --laranja:#E8820C; --vermelho:#D92D20; --cinza:#2B3B52; }
+  *{margin:0;box-sizing:border-box;font-family:"Segoe UI Variable Display","Segoe UI",Roboto,Arial,sans-serif}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
+  /* palco 1920x1080 escalado para encher a tela (16:9) */
+  #stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center;background:var(--bg);color:var(--t)}
+  .wrap{display:flex;flex-direction:column;height:1080px;padding:26px 34px}
+  .hd{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .hd .la{width:46px;height:46px}.hd .lf{width:40px;height:40px;border-radius:9px}
+  .hd b{font-size:30px;font-weight:800;letter-spacing:.06em;color:var(--gold)}
+  .hd .pt{font-size:30px;font-weight:600;margin-left:14px}
+  .hd .hr{font-size:30px;font-weight:700;color:var(--gold);margin-left:14px}
+  .hd .up{display:inline-flex;align-items:center;gap:7px;font-size:20px;font-weight:600;color:var(--t2);margin-left:12px}
+  .hd .up svg{width:22px;height:22px}
+  .hd .up.v15{color:var(--amarelo)} .hd .up.v30{color:#F87171}
+  .cat{margin-left:auto;font-size:26px;font-weight:800;color:var(--bg);background:var(--gold);padding:9px 22px;border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th{text-align:left;font-size:19px;font-weight:600;color:var(--t2);padding:0 14px 12px;border-bottom:2px solid var(--gold)}
+  td{padding:13px 14px;font-size:29px;font-weight:600;border-bottom:1px solid #16314F}
+  tr.b td{background:var(--row)}
+  .h{font-weight:800}.cia{display:inline-block;padding:5px 12px;border-radius:7px;font-size:21px;font-weight:700;min-width:120px;text-align:center}
+  .vo{color:#CFE0F2}.de{font-weight:700}.po{font-weight:800;text-align:center}.pv{font-weight:700}
+  .ob{font-size:22px;color:#8FE3C0;font-weight:600}
+  .tg{display:inline-block;padding:6px 14px;border-radius:7px;font-size:21px;font-weight:700}
+  .lg{margin-top:auto;padding-top:16px;display:flex;align-items:center;gap:10px;font-size:20px;color:#AEC2D6;font-weight:600}
+  .lg i{width:16px;height:16px;border-radius:50%;display:inline-block;margin:0 4px 0 18px}
+  .vazio{margin:auto;font-size:34px;color:var(--t2)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="wrap">
+    <div class="hd">
+      <img class="la" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMjMiIGZpbGw9IiMwQTNENjIiIHN0cm9rZT0iIzdGQjJEOSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTI0IDljMSAwIDEuNi42IDEuNiAxLjhWMThsMTAuNCA2LjJ2Mi40TDI1LjYgMjMuNHY2LjhsMyAyLjF2MS45TDI0IDMzbC00LjYgMS4ydi0xLjlsMy0yLjF2LTYuOEwxMiAyNi42di0yLjRMMjIuNCAxOHYtNy4yQzIyLjQgOS42IDIzIDkgMjQgOXoiIGZpbGw9IiNDRkU0RjUiLz48L3N2Zz4=">
+      <img class="lf" alt="" id="logoF" src="">
+      <b>FEXXA</b>
+      <span class="pt">Partidas</span>
+      <span class="hr" id="relogio">--:--</span>
+      <span class="up" id="fresco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg><span id="frescoTxt">—</span></span>
+      <span class="cat" id="cat">Partidas</span>
+    </div>
+    <div id="corpo"></div>
+    <div class="lg"><i style="background:#38C172"></i>No horário <i style="background:#F2C94C"></i>Última chamada <i style="background:#F5A623"></i>Atrasado <i style="background:#E5484D"></i>Cancelado</div>
+  </div>
+</div>
+<script>
+const ST={uc:['#F2C94C','#111','Última chamada'],emb:['#1F9D55','#fff','Embarque'],atr:['#E8820C','#fff','Atrasado'],conf:['#1F9D55','#fff','Confirmado'],canc:['#D92D20','#fff','Cancelado'],prev:['#2B3B52','#CBD5E1','Previsto']};
+const qs=new URLSearchParams(location.search);
+const TIPO=(qs.get('tipo')||'int').toLowerCase().startsWith('n')?'nac':'int';
+document.getElementById('cat').textContent = TIPO==='nac'?'Nacionais':'Internacionais';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* escala o palco 1920x1080 para encher a tela, mantendo 16:9 */
+function escala(){const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('stage').style.transform='translate(-50%,-50%) scale('+s+')';}
+addEventListener('resize',escala);escala();
+
+function relogio(){const d=new Date();document.getElementById('relogio').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+relogio();setInterval(relogio,10000);
+
+let ultima=0;
+function fresco(){
+  const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt');
+  if(!ultima){tx.textContent='—';return;}
+  const min=Math.floor((Date.now()-ultima)/60000);
+  tx.textContent= min<=0?'agora':'há '+min+' min';
+  el.classList.toggle('v15',min>=15&&min<30); el.classList.toggle('v30',min>=30);
+}
+setInterval(fresco,15000);
+
+function linha(v,i){
+  const st=ST[v.e]||ST.prev;
+  return '<tr class="'+(i%2?'b':'')+'">'+
+   '<td class="h">'+esc(v.h)+'</td>'+
+   '<td><span class="cia" style="background:'+esc(v.bg||'#1b0088')+';color:'+esc(v.fg||'#fff')+'">'+esc(v.cia)+'</span></td>'+
+   '<td class="vo">'+esc(v.voo)+'</td>'+
+   '<td class="de">'+esc(v.destino)+'</td>'+
+   '<td class="po">'+esc(v.portao||'')+'</td>'+
+   '<td class="pv" style="color:'+(v.e==='atr'?'#F5A623':'#DCE6F2')+'">'+esc(v.previsto||'')+'</td>'+
+   '<td><span class="tg" style="background:'+st[0]+';color:'+st[1]+'">'+st[2]+'</span></td>'+
+   '<td class="ob">'+esc(v.obs||'')+'</td></tr>';
+}
+function pinta(lista){
+  const corpo=document.getElementById('corpo');
+  if(!lista||!lista.length){corpo.innerHTML='<div class="vazio">Sem voos no momento.</div>';return;}
+  corpo.innerHTML='<table><thead><tr><th>Hora</th><th>Cia</th><th>Voo</th><th>Destino</th><th>Portão</th><th>Previsto</th><th>Status</th><th>Observação</th></tr></thead><tbody>'+lista.map(linha).join('')+'</tbody></table>';
+}
+
+async function carrega(){
+  try{
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    ultima=d.atualizado?Date.parse(d.atualizado):Date.now();
+    if(d.logo) document.getElementById('logoF').src=d.logo;
+    pinta((d[TIPO]||[]));
+  }catch(e){ /* mantém o que já está na tela */ }
+  fresco();
+}
+carrega();setInterval(carrega,60000);
+
+/* pantalla completa ao tocar (TV/kiosco já abrem cheios) */
+addEventListener('click',()=>{ const el=document.documentElement; if(el.requestFullscreen) el.requestFullscreen().catch(()=>{}); });
+</script>
+</body>
+</html>

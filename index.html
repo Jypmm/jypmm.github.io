@@ -93,18 +93,17 @@ function fresco(){
   const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt'),d=document.getElementById('desac'),dt=d.querySelector('.dt'),ds=document.getElementById('desacTxt'),sv=d.querySelector('svg');
   if(apagada()){ d.hidden=false; dt.textContent='FORA DE SERVIÇO'; ds.textContent=CFG.mensagem||'Painel temporariamente fora de serviço'; if(sv) sv.innerHTML=IC_OFF; return; }
   if(sv) sv.innerHTML=IC_STALE;
-  /* ainda nenhum envio: conta desde que a página abriu, com os mesmos tempos do aviso normal
-     (amarelo aos 15 min, cartão vermelho de DESACTUALIZADO a partir de 1 hora) */
+  /* ainda nenhum envio: conta desde que a página abriu. Nada no ecrã até passar 1 hora;
+     depois, o cartão vermelho de DESACTUALIZADO (o Joh: o aviso só quando dura a hora) */
   if(!ultima){
     const esp=Math.floor((Date.now()-aberta)/60000);
-    tx.textContent= esp<1?'—':'à espera há '+fmtDur(esp);
-    el.classList.toggle('v15',esp>=15&&esp<60); el.classList.toggle('v30',esp>=60);
+    tx.textContent='—'; el.classList.remove('v15'); el.classList.toggle('v30',esp>=60);
     const velho=esp>=60; d.hidden=!velho; if(velho){ dt.textContent='DESACTUALIZADO'; ds.textContent='sem envios há '+fmtDur(esp); }
     return;
   }
   const min=Math.floor((Date.now()-ultima)/60000);
   tx.textContent= min<=0?'agora':'há '+fmtDur(min);
-  el.classList.toggle('v15',min>=15&&min<60); el.classList.toggle('v30',min>=60);
+  el.classList.remove('v15'); el.classList.toggle('v30',min>=60);   // sem aviso aos 15 min: só à hora
   /* +1 hora sem atualizar: cartão vermelho ao centro */
   const velho=qs.has('velho')||min>=60; d.hidden=!velho; if(velho){ dt.textContent='DESACTUALIZADO'; ds.textContent='há '+fmtDur(qs.has('velho')?83:min)+' sem atualizar'; }
 }

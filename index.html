@@ -75,21 +75,40 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function escala(){const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('stage').style.transform='translate(-50%,-50%) scale('+s+')';}
 addEventListener('resize',escala);escala();
 
-function relogio(){const d=new Date();document.getElementById('relogio').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function horaSP(){ try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()); }catch(e){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } }
+function relogio(){document.getElementById('relogio').textContent=horaSP();}
 relogio();setInterval(relogio,10000);
 
 let ultima=0;
+const SUPA='https://wdfirbghsefmqjtvrhrx.supabase.co';
+const PUBKEY='sb_publishable_glzbZsfYRlbm7MIZ-a9gpQ_pCws1Wla';
+let CFG={ativo:true,mostra:'ambas'};
 function fmtDur(min){ if(min<60) return min+' min'; const h=Math.floor(min/60), m=min%60; return h+'h'+(m?' '+m+' min':''); }
+function foraDoHorario(h){ if(!h||!h.ativo||!h.on||!h.off) return false; const n=horaSP(); if(!n) return false; return h.on<=h.off ? !(n>=h.on && n<h.off) : !(n>=h.on || n<h.off); }
+/* página apagada pelo dono: ativo=false, não é a natureza escolhida, ou fora do horário */
+function apagada(){ if(CFG.ativo===false) return true; if(CFG.mostra && CFG.mostra!=='ambas' && CFG.mostra!==TIPO) return true; if(foraDoHorario(CFG.horario)) return true; return false; }
+const IC_OFF='<circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><path d="M12 2a10 10 0 1 0 7 3"/>';
+const IC_STALE='<path d="M12 2 1 21h22L12 2z"/><path d="M12 9v5M12 17.3v.3"/>';
 function fresco(){
-  const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt'),d=document.getElementById('desac'),dt=document.getElementById('desacTxt');
-  if(!ultima){tx.textContent='—'; if(d) d.hidden=true; return;}
+  const el=document.getElementById('fresco'),tx=document.getElementById('frescoTxt'),d=document.getElementById('desac'),dt=d.querySelector('.dt'),ds=document.getElementById('desacTxt'),sv=d.querySelector('svg');
+  if(apagada()){ d.hidden=false; dt.textContent='FORA DE SERVIÇO'; ds.textContent=CFG.mensagem||'Painel temporariamente fora de serviço'; if(sv) sv.innerHTML=IC_OFF; return; }
+  if(sv) sv.innerHTML=IC_STALE;
+  if(!ultima){tx.textContent='—'; d.hidden=true; return;}
   const min=Math.floor((Date.now()-ultima)/60000);
   tx.textContent= min<=0?'agora':'há '+fmtDur(min);
   el.classList.toggle('v15',min>=15&&min<60); el.classList.toggle('v30',min>=60);
   /* +1 hora sem atualizar: cartão vermelho ao centro */
-  const velho=qs.has('velho')||min>=60; if(d){ d.hidden=!velho; if(velho) dt.textContent='há '+fmtDur(qs.has('velho')?83:min)+' sem atualizar'; }
+  const velho=qs.has('velho')||min>=60; d.hidden=!velho; if(velho){ dt.textContent='DESACTUALIZADO'; ds.textContent='há '+fmtDur(qs.has('velho')?83:min)+' sem atualizar'; }
 }
 setInterval(fresco,15000);
+/* estado da página (ligar/desligar/horário/mensagem) vindo da nuvem, leitura pública */
+async function cfgTv(){
+  try{
+    const r=await fetch(SUPA+'/rest/v1/rpc/voos_tv_get',{method:'POST',headers:{'apikey':PUBKEY,'authorization':'Bearer '+PUBKEY,'content-type':'application/json'},body:'{}'});
+    if(r.ok){ const c=await r.json(); if(c&&typeof c==='object'){ CFG=c; if(c.titulo) document.title=c.titulo; fresco(); } }
+  }catch(e){}
+}
+cfgTv();setInterval(cfgTv,60000);
 
 function linha(v,i){
   const st=ST[v.e]||ST.prev;

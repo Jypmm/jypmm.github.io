@@ -130,7 +130,7 @@ function pinta(lista){
 
 /* os voos vêm AO VIVO da nuvem: qualquer PC com o Fexxa aberto no painel do aeroporto
    publica-os a cada leitura. O data.json fica só para o logótipo (já não tem voos de exemplo). */
-let logoPosto=false, semLigacao=0;
+let logoPosto=false, semLigacao=0, vista='';
 async function carrega(){
   let d=null;
   try{
@@ -140,13 +140,16 @@ async function carrega(){
   if(!logoPosto){
     try{ const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'}); if(r.ok){ const j=await r.json(); if(j.logo){ document.getElementById('logoF').src=j.logo; logoPosto=true; } } }catch(e){}
   }
-  if(d&&d.atualizado){ semLigacao=0; ultima=Date.parse(d.atualizado); pinta(d[TIPO]||[]); }
+  /* só redesenha quando chega um envio novo: olhar a cada 5 s sem piscar */
+  if(d&&d.atualizado){ semLigacao=0; ultima=Date.parse(d.atualizado); const f=d.atualizado+JSON.stringify(d[TIPO]||[]); if(f!==vista){ vista=f; pinta(d[TIPO]||[]); } }
   else if(d){ semLigacao=0; if(!ultima) document.getElementById('corpo').innerHTML='<div class="vazio">À espera do primeiro envio do Fexxa…</div>'; }
-  else if(++semLigacao>=3 && !ultima){ document.getElementById('corpo').innerHTML='<div class="vazio">Sem ligação aos voos.</div>'; }
+  else if(++semLigacao>=6 && !ultima){ document.getElementById('corpo').innerHTML='<div class="vazio">Sem ligação aos voos.</div>'; }
   /* sem ligação mas com voos já na tela: ficam, e o aviso de desatualizado aparece sozinho com o tempo */
   fresco();
 }
-carrega();setInterval(carrega,20000);
+/* v13.32: o Joh quer os voos logo — olha a cada 5 s, e de imediato ao voltar a ficar visível */
+carrega();setInterval(carrega,5000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carrega(); });
 
 /* pantalla completa ao tocar (TV/kiosco já abrem cheios) */
 addEventListener('click',()=>{ const el=document.documentElement; if(el.requestFullscreen) el.requestFullscreen().catch(()=>{}); });

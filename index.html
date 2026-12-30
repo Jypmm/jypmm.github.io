@@ -5,40 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>FEXXA — Painel de Voos</title>
 <style>
-  :root{ --bg:#0B1A2E; --row:#0E2238; --gold:#E8C47C; --t:#EAF1FA; --t2:#8FA6BE;
+  :root{ --k:1.05; --bg:#0B1A2E; --row:#0E2238; --gold:#E8C47C; --t:#EAF1FA; --t2:#8FA6BE;
     --verde:#1F9D55; --amarelo:#F2C94C; --laranja:#E8820C; --vermelho:#D92D20; --cinza:#2B3B52; }
   *{margin:0;box-sizing:border-box;font-family:"Segoe UI Variable Display","Segoe UI",Roboto,Arial,sans-serif}
   html,body{width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
-  /* palco 1920x1080 escalado para encher a tela (16:9); v17.4, o Joh: letra 5% maior (TV 4K) */
+  /* palco 1920x1080 escalado para encher a tela (16:9). v17.4, o Joh: o tamanho da letra escolhe-se nos Ajustes
+     (--k = 1 + %/100, de fábrica 5 %); com letra grande mostram-se menos voos, para caber sempre */
   #stage{position:absolute;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center;background:var(--bg);color:var(--t)}
   .wrap{display:flex;flex-direction:column;height:1080px;padding:20px 34px 14px}
   .hd{display:flex;align-items:center;gap:16px;margin-bottom:10px}
-  .hd .la{width:46px;height:46px}.hd .lf{width:40px;height:40px;border-radius:9px}
-  .hd b{font-size:31.5px;font-weight:800;letter-spacing:.06em;color:var(--gold)}
-  .hd .pt{font-size:31.5px;font-weight:600;margin-left:14px}
-  .hd .hr{font-size:31.5px;font-weight:700;color:var(--gold);margin-left:14px}
-  .hd .up{display:inline-flex;align-items:center;gap:7px;font-size:21px;font-weight:600;color:var(--t2);margin-left:12px}
-  .hd .up svg{width:22px;height:22px}
+  .hd .la{width:calc(44px*var(--k));height:calc(44px*var(--k))}.hd .lf{width:calc(38px*var(--k));height:calc(38px*var(--k));border-radius:9px}
+  .hd b{font-size:calc(30px*var(--k));font-weight:800;letter-spacing:.06em;color:var(--gold)}
+  .hd .pt{font-size:calc(30px*var(--k));font-weight:600;margin-left:14px}
+  .hd .hr{font-size:calc(30px*var(--k));font-weight:700;color:var(--gold);margin-left:14px}
+  .hd .up{display:inline-flex;align-items:center;gap:7px;font-size:calc(20px*var(--k));font-weight:600;color:var(--t2);margin-left:12px}
+  .hd .up svg{width:calc(21px*var(--k));height:calc(21px*var(--k))}
   .hd .up.v15{color:var(--amarelo)} .hd .up.v30{color:#F87171}
-  .cat{margin-left:auto;font-size:27.3px;font-weight:800;color:var(--bg);background:var(--gold);padding:9px 22px;border-radius:10px}
+  .cat{margin-left:auto;font-size:calc(26px*var(--k));font-weight:800;color:var(--bg);background:var(--gold);padding:9px 22px;border-radius:10px}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  th{text-align:left;font-size:19.9px;font-weight:600;color:var(--t2);padding:0 14px 12px;border-bottom:2px solid var(--gold)}
-  td{padding:11px 14px;font-size:30.5px;font-weight:600;border-bottom:1px solid #16314F}
+  th{text-align:left;font-size:calc(19px*var(--k));font-weight:600;color:var(--t2);padding:0 14px 12px;border-bottom:2px solid var(--gold)}
+  td{padding:11px 14px;font-size:calc(29px*var(--k));font-weight:600;border-bottom:1px solid #16314F}
   tr.b td{background:var(--row)}
-  .h{font-weight:800}.cia{display:inline-block;padding:5px 12px;border-radius:7px;font-size:22.1px;font-weight:700;min-width:120px;text-align:center}
+  .h{font-weight:800}.cia{display:inline-block;padding:5px 12px;border-radius:7px;font-size:calc(21px*var(--k));font-weight:700;min-width:120px;text-align:center}
   .vo{color:#CFE0F2}.de{font-weight:700}.po{font-weight:800;text-align:center}.pv{font-weight:700}
-  .ob{font-size:23.1px;color:#8FE3C0;font-weight:600}
-  .tg{display:inline-block;padding:6px 14px;border-radius:7px;font-size:22.1px;font-weight:700}
-  .lg{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:10px;font-size:21px;color:#AEC2D6;font-weight:600}
-  .lg i{width:16px;height:16px;border-radius:50%;display:inline-block;margin:0 4px 0 18px}
-  .vazio{margin:auto;font-size:35.7px;color:var(--t2)}
+  .ob{font-size:calc(22px*var(--k));color:#8FE3C0;font-weight:600}
+  .tg{display:inline-block;padding:6px 14px;border-radius:7px;font-size:calc(21px*var(--k));font-weight:700}
+  .lg{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:10px;font-size:calc(20px*var(--k));color:#AEC2D6;font-weight:600}
+  .lg i{width:calc(15px*var(--k));height:calc(15px*var(--k));border-radius:50%;display:inline-block;margin:0 4px 0 18px}
+  #corpo{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  th,td{white-space:nowrap}
+  table.sem-ob th:nth-child(8),table.sem-ob td:nth-child(8),table.sem-vo th:nth-child(3),table.sem-vo td:nth-child(3){display:none}
+  .vazio{margin:auto;font-size:calc(34px*var(--k));color:var(--t2)}
   /* aviso de +1h sem atualizar: cartão vermelho ao centro, fundo desfocado */
   #desac{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,12,22,.55);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
   #desac[hidden]{display:none}
   .dcaixa{background:#D92D20;color:#fff;border-radius:22px;padding:48px 64px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   .dcaixa svg{width:76px;height:76px;margin-bottom:14px}
-  .dcaixa .dt{font-size:63px;font-weight:800;letter-spacing:.04em}
-  .dcaixa .ds{font-size:35.7px;font-weight:600;margin-top:10px;color:#FFE0DD}
+  .dcaixa .dt{font-size:calc(60px*var(--k));font-weight:800;letter-spacing:.04em}
+  .dcaixa .ds{font-size:calc(34px*var(--k));font-weight:600;margin-top:10px;color:#FFE0DD}
 </style>
 </head>
 <body>
@@ -114,6 +118,18 @@ async function cfgTv(){
     const r=await fetch(SUPA+'/rest/v1/rpc/voos_tv_get',{method:'POST',headers:{'apikey':PUBKEY,'authorization':'Bearer '+PUBKEY,'content-type':'application/json'},body:'{}'});
     if(r.ok){ const c=await r.json(); if(c&&typeof c==='object'){ CFG=c; if(c.titulo) document.title=c.titulo; fresco(); } }
   }catch(e){}
+  /* v17.4: o tamanho da letra (0 a 100 %, de 5 em 5), escolhido pelo dono nos Ajustes */
+  try{
+    const r=await fetch(SUPA+'/rest/v1/rpc/voos_tv_tam_get',{method:'POST',cache:'no-store',headers:{'apikey':PUBKEY,'authorization':'Bearer '+PUBKEY,'content-type':'application/json'},body:'{}'});
+    if(r.ok){ const t=await r.json(); poeTamanho(t&&t.tamanho); }
+  }catch(e){}
+}
+let tamPosto=5;
+function poeTamanho(v){
+  let t=Number(v); if(!isFinite(t)) t=5; t=Math.max(0,Math.min(100,Math.round(t/5)*5));
+  if(t===tamPosto&&document.documentElement.style.getPropertyValue('--k')) return;
+  tamPosto=t; document.documentElement.style.setProperty('--k',String(1+t/100));
+  if(ultLista) pinta(ultLista);
 }
 cfgTv();setInterval(cfgTv,60000);
 
@@ -129,10 +145,18 @@ function linha(v,i){
    '<td><span class="tg" style="background:'+st[0]+';color:'+st[1]+'">'+st[2]+'</span></td>'+
    '<td class="ob">'+esc(v.obs||'')+'</td></tr>';
 }
+let ultLista=null;
 function pinta(lista){
   const corpo=document.getElementById('corpo');
+  ultLista=lista;
   if(!lista||!lista.length){corpo.innerHTML='<div class="vazio">Sem voos no momento.</div>';return;}
   corpo.innerHTML='<table><thead><tr><th>Hora</th><th>Cia</th><th>Voo</th><th>Destino</th><th>Portão</th><th>Previsto</th><th>Status</th><th>Observação</th></tr></thead><tbody>'+lista.map(linha).join('')+'</tbody></table>';
+  /* cabe sempre: com a letra grande, os últimos voos saem até tudo caber no ecrã */
+  const tbl=corpo.querySelector('table'), tb=corpo.querySelector('tbody');
+  /* numa linha só: se não cabe de lado, sai a Observação e depois o Voo */
+  if(tbl.scrollWidth>corpo.clientWidth+1) tbl.classList.add('sem-ob');
+  if(tbl.scrollWidth>corpo.clientWidth+1) tbl.classList.add('sem-vo');
+  while(tb&&tb.rows.length>1&&corpo.scrollHeight>corpo.clientHeight+1) tb.deleteRow(tb.rows.length-1);
 }
 
 /* os voos vêm AO VIVO da nuvem: qualquer PC com o Fexxa aberto no painel do aeroporto

@@ -69,7 +69,7 @@
   </div>
 </div>
 <script>
-const ST={uc:['#F2C94C','#111','Última chamada'],emb:['#1F9D55','#fff','Embarque'],atr:['#E8820C','#fff','Atrasado'],conf:['#1F9D55','#fff','Confirmado'],canc:['#D92D20','#fff','Cancelado'],prev:['#2B3B52','#CBD5E1','Previsto'],prox:['#2563EB','#fff','Embarque próximo'],imed:['#F2C94C','#111','Embarque imediato']};
+const ST={uc:['#F2C94C','#111','Última chamada'],emb:['#1F9D55','#fff','Embarque'],atr:['#E8820C','#fff','Atrasado'],conf:['#1F9D55','#fff','Confirmado'],canc:['#D92D20','#fff','Cancelado'],prev:['#2B3B52','#CBD5E1','Previsto']};
 const qs=new URLSearchParams(location.search);
 const TIPO=(qs.get('tipo')||'int').toLowerCase().startsWith('n')?'nac':'int';
 document.getElementById('cat').textContent = TIPO==='nac'?'Nacionais':'Internacionais';
@@ -133,27 +133,15 @@ function poeTamanho(v){
 }
 cfgTv();setInterval(cfgTv,60000);
 
-/* v17.8, o Joh: MODO A — o estado posto à mão no Fexxa (Confirmado, Embarque próximo/imediato, Atrasado,
-   Cancelado) vale em todas as TVs. Com a duração "até o aeroporto mudar", só vale enquanto o estado real for o mesmo. */
-const MAN_COD={confirmado:'conf',proximo:'prox',imediato:'imed',atrasado:'atr',cancelado:'canc'};
-let MAN={};
-async function manuais(){
-  try{
-    const r=await fetch(SUPA+'/rest/v1/rpc/voos_tv_status_get',{method:'POST',cache:'no-store',headers:{'apikey':PUBKEY,'authorization':'Bearer '+PUBKEY,'content-type':'application/json'},body:'{}'});
-    if(r.ok){ const l=await r.json(); const m={}; (Array.isArray(l)?l:[]).forEach(x=>{ if(x&&x.k&&MAN_COD[x.s]) m[x.k]={e:MAN_COD[x.s],r:x.r||null}; });
-      const novo=JSON.stringify(m); if(novo!==JSON.stringify(MAN)){ MAN=m; if(ultLista) pinta(ultLista); } }
-  }catch(e){}
-}
-const estadoDe=v=>{ const m=MAN[TIPO+'|'+v.h+'|'+v.voo]; return m&&(!m.r||m.r===v.e)?m.e:v.e; };
 function linha(v,i){
-  const e=estadoDe(v), st=ST[e]||ST.prev;
+  const st=ST[v.e]||ST.prev;
   return '<tr class="'+(i%2?'b':'')+'">'+
    '<td class="h">'+esc(v.h)+'</td>'+
    '<td><span class="cia" style="background:'+esc(v.bg||'#1b0088')+';color:'+esc(v.fg||'#fff')+'">'+esc(v.cia)+'</span></td>'+
    '<td class="vo">'+esc(v.voo)+'</td>'+
    '<td class="de">'+esc(v.destino)+'</td>'+
    '<td class="po">'+esc(v.portao||'')+'</td>'+
-   '<td class="pv" style="color:'+(e==='atr'?'#F5A623':'#DCE6F2')+'">'+esc(v.previsto||'')+'</td>'+
+   '<td class="pv" style="color:'+(v.e==='atr'?'#F5A623':'#DCE6F2')+'">'+esc(v.previsto||'')+'</td>'+
    '<td><span class="tg" style="background:'+st[0]+';color:'+st[1]+'">'+st[2]+'</span></td>'+
    '<td class="ob">'+esc(v.obs||'')+'</td></tr>';
 }
@@ -192,7 +180,6 @@ async function carrega(){
 }
 /* v13.32: o Joh quer os voos logo — olha a cada 5 s, e de imediato ao voltar a ficar visível */
 carrega();setInterval(carrega,5000);
-manuais();setInterval(manuais,20000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) carrega(); });
 
 /* pantalla completa ao tocar (TV/kiosco já abrem cheios) */

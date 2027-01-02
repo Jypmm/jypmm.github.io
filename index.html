@@ -146,8 +146,24 @@ function linha(v,i){
    '<td class="ob">'+esc(v.obs||'')+'</td></tr>';
 }
 let ultLista=null;
+/* o Joh (02/01): sem voos clonados. O site do aeroporto às vezes lista o mesmo voo duas vezes (ex.: 1217 às
+   22:05 para Ezeiza e para Aeroparque), e PCs com versões velhas também mandam a lista. Um voo = companhia +
+   número + hora: fica só a linha com mais informação (estado real, portão, previsto). */
+function unicos(lista){
+  const nv=x=>String(x||'').toLowerCase().replace(/\s+/g,'').replace(/^0+/,'');
+  const pesa=v=>(v.e&&v.e!=='prev'?4:0)+(v.portao?2:0)+(v.previsto?1:0);
+  const vistos=new Map(), out=[];
+  (Array.isArray(lista)?lista:[]).forEach(v=>{
+    if(!v||!v.h||!v.voo) return;
+    const k=nv(v.cia)+'|'+nv(v.voo)+'|'+v.h;
+    if(!vistos.has(k)){ vistos.set(k,out.length); out.push(v); }
+    else{ const i=vistos.get(k); if(pesa(v)>pesa(out[i])) out[i]=v; }
+  });
+  return out;
+}
 function pinta(lista){
   const corpo=document.getElementById('corpo');
+  lista=unicos(lista);
   ultLista=lista;
   if(!lista||!lista.length){corpo.innerHTML='<div class="vazio">Sem voos no momento.</div>';return;}
   corpo.innerHTML='<table><thead><tr><th>Hora</th><th>Cia</th><th>Voo</th><th>Destino</th><th>Portão</th><th>Previsto</th><th>Status</th><th>Observação</th></tr></thead><tbody>'+lista.map(linha).join('')+'</tbody></table>';
